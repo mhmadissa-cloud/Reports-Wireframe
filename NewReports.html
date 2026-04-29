@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>طلب التقارير</title>
+  <style>
+    :root {
+      --primary: #0d6b8f;
+      --primary-dark: #07506b;
+      --sidebar: #083f59;
+      --sidebar-dark: #063448;
+      --bg: #eef3f6;
+      --card: #ffffff;
+      --border: #d8e1e6;
+      --text: #1f2d3d;
+      --muted: #6b7c8f;
+      --success: #2e9d63;
+      --warning: #e0a100;
+      --danger: #c94c4c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 260px;
+      background: linear-gradient(180deg, var(--sidebar), var(--sidebar-dark));
+      color: #fff;
+      padding: 18px 0;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 20px 18px;
+      border-bottom: 1px solid rgba(255,255,255,.15);
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.18);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+    }
+
+    .menu { padding: 14px 0; }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 22px;
+      color: rgba(255,255,255,.88);
+      border-right: 4px solid transparent;
+      cursor: default;
+      font-size: 15px;
+    }
+
+    .menu-item.active {
+      background: rgba(255,255,255,.12);
+      border-right-color: #fff;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      height: 64px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+    }
+
+    .page-title {
+      margin: 0;
+      color: var(--primary-dark);
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .user-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #e6eef3;
+      display: grid;
+      place-items: center;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .content {
+      padding: 22px 24px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.04);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search {
+      min-width: 250px;
+      height: 38px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0 12px;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 4px;
+      min-height: 38px;
+      padding: 0 16px;
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: #e8eef2; color: var(--primary-dark); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 4px;
+      background: #eaf3f7;
+      color: var(--primary-dark);
+      border: 1px solid #d4e5ec;
+      font-size: 16px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 850px;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 13px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #f7fafb;
+      color: #415466;
+      font-weight: 700;
+    }
+
+    tr:hover td { background: #fbfdfe; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 12px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge.done { background: #e5f5ec; color: var(--success); }
+    .badge.pending { background: #fff4d9; color: #a16b00; }
+    .badge.failed { background: #fbe5e5; color: var(--danger); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 31, 44, .52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 20;
+    }
+
+    .modal-backdrop.show { display: flex; }
+
+    .modal {
+      background: #fff;
+      width: min(940px, 100%);
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 6px;
+      box-shadow: 0 18px 45px rgba(0,0,0,.22);
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      background: #fff;
+      z-index: 1;
+    }
+
+    .modal-title {
+      margin: 0;
+      color: var(--primary-dark);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .close {
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 50%;
+      background: #eef3f6;
+      cursor: pointer;
+      font-size: 18px;
+      color: #455;
+    }
+
+    .modal-body { padding: 20px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 7px;
+      color: #425466;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      height: 39px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0 10px;
+      font-family: inherit;
+      background: #fff;
+      outline: none;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .search:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(13,107,143,.12);
+    }
+
+    .section-label {
+      grid-column: 1 / -1;
+      margin-top: 4px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+      color: var(--primary-dark);
+      font-weight: 700;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-start;
+      gap: 10px;
+      position: sticky;
+      bottom: 0;
+      background: #fff;
+    }
+
+    .report-preview {
+      display: none;
+      margin-top: 20px;
+    }
+
+    .report-preview.show { display: block; }
+
+    .report-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+    }
+
+    .report-meta {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .total-row td {
+      background: #f3f8fb;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    @media (max-width: 980px) {
+      .layout { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        padding: 0;
+      }
+      .brand { padding: 12px 16px; }
+      .menu {
+        display: flex;
+        overflow-x: auto;
+        padding: 0;
+      }
+      .menu-item {
+        border-right: 0;
+        border-bottom: 3px solid transparent;
+        padding: 12px 16px;
+        white-space: nowrap;
+      }
+      .menu-item.active { border-bottom-color: #fff; }
+      .topbar { padding: 0 16px; }
+      .content { padding: 16px; }
+      .form-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 640px) {
+      .topbar { height: auto; padding: 14px 16px; align-items: flex-start; gap: 10px; }
+      .page-title { font-size: 19px; }
+      .user-box { display: none; }
+      .card-header { align-items: stretch; }
+      .toolbar { width: 100%; }
+      .search { width: 100%; min-width: 0; }
+      .btn { width: 100%; }
+      .form-grid { grid-template-columns: 1fr; }
+      .modal-footer { flex-direction: column; }
+      .modal-footer .btn { width: 100%; }
+      table { min-width: 760px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">☰</div>
+        <div>نظام المرور</div>
+      </div>
+      <nav class="menu">
+        <div class="menu-item">🏠 الرئيسية</div>
+        <div class="menu-item">🚗 المركبات</div>
+        <div class="menu-item">👤 الأشخاص</div>
+        <div class="menu-item">💳 الرسوم والدفع</div>
+        <div class="menu-item active">📊 التقارير</div>
+        <div class="menu-item">⚙️ الإعدادات</div>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <h1 class="page-title">التقارير</h1>
+        <div class="user-box">
+          <span>موظف النظام</span>
+          <span class="avatar">م</span>
+        </div>
+      </header>
+
+      <section class="content">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">التقارير التي تم طلبها مسبقاً</div>
+            <div class="toolbar">
+              <input class="search" placeholder="بحث في التقارير" />
+              <button class="btn btn-primary" onclick="openModal()">+ إنشاء تقرير</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>العنوان</th>
+                  <th>الصيغة</th>
+                  <th>نوع التقرير</th>
+                  <th>الحالة</th>
+                  <th>السبب</th>
+                  <th>الإجراء</th>
+                </tr>
+              </thead>
+              <tbody id="requestsTable">
+                <tr>
+                  <td>تقرير صلاحيات المستخدمين</td>
+                  <td>Excel</td>
+                  <td>تقرير الصلاحيات</td>
+                  <td><span class="badge done">جاهز</span></td>
+                  <td>-</td>
+                  <td><button class="btn-icon" title="تحميل">⬇</button></td>
+                </tr>
+                <tr>
+                  <td>تقرير المستودعات</td>
+                  <td>PDF</td>
+                  <td>تقرير المستودعات</td>
+                  <td><span class="badge done">جاهز</span></td>
+                  <td>-</td>
+                  <td><button class="btn-icon" title="تحميل">⬇</button></td>
+                </tr>
+                <tr>
+                  <td>تقرير صلاحيات الأدوار</td>
+                  <td>Excel</td>
+                  <td>تقرير الصلاحيات</td>
+                  <td><span class="badge pending">قيد المعالجة</span></td>
+                  <td>-</td>
+                  <td><button class="btn-icon" title="تحميل" disabled>⬇</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card report-preview" id="reportPreview">
+          <div class="report-head">
+            <div>
+              <div class="card-title" id="previewTitle">نتيجة التقرير</div>
+              <div class="report-meta" id="previewMeta">تم توليد التقرير بناءً على الفلاتر المحددة</div>
+            </div>
+            <button class="btn btn-secondary" onclick="hidePreview()">إغلاق النتيجة</button>
+          </div>
+          <div class="table-wrap">
+            <table id="previewTable"></table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">إنشاء تقرير</h2>
+        <button class="close" onclick="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid" id="reportForm">
+          <div class="field">
+            <label>نوع التقرير</label>
+            <select id="reportType" onchange="renderDynamicFields()">
+              <option value="">اختر نوع التقرير</option>
+              <option value="transactionsFees">تقرير رسوم المعاملات العام</option>
+              <option value="violationsFees">تقرير رسوم المخالفات العام</option>
+              <option value="cashboxTransactions">تقرير الصندوق لرسوم المعاملات</option>
+              <option value="cashboxViolations">تقرير الصندوق لرسوم المخالفات</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>الصيغة</label>
+            <select id="format">
+              <option>Excel</option>
+              <option>PDF</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>العنوان</label>
+            <input id="title" type="text" placeholder="اختياري" />
+          </div>
+
+          <div class="section-label">معايير التقرير</div>
+          <div id="dynamicFields" style="display: contents;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" onclick="saveReportRequest()">حفظ</button>
+        <button class="btn btn-secondary" onclick="closeModal()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const governorates = [
+      'بغداد', 'البصرة', 'نينوى', 'أربيل', 'النجف', 'كربلاء', 'السليمانية', 'دهوك', 'كركوك',
+      'ديالى', 'الأنبار', 'واسط', 'صلاح الدين', 'بابل', 'ذي قار', 'ميسان', 'المثنى', 'القادسية'
+    ];
+
+    const centers = [
+      'مركز تسجيل الشعب',
+      'مركز تسجيل الحسينية',
+      'مركز تسجيل الرستمية',
+      'مركز تسجيل الغزالية',
+      'مركز تسجيل السليمانية',
+      'مركز تسجيل الموصل',
+      'مركز تسجيل البصرة'
+    ];
+
+    const feeCategories = ['رسوم سيادية', 'رسوم أجور خدمات', 'رسوم طرق و جسور'];
+
+    const feeNames = [
+      'رسوم تسجيل مركبة لأول مرة',
+      'رسوم تجديد إجازة التسجيل',
+      'رسوم نقل ملكية مركبة',
+      'رسوم إصدار لوحة تسجيل',
+      'رسوم بدل فاقد / تالف',
+      'رسوم فحص فني',
+      'رسوم إصدار سنوية',
+      'رسوم تغيير صنف التسجيل',
+      'رسوم إصدار قيد مركبة',
+      'رسوم طرق وجسور'
+    ];
+
+    const paymentChannels = ['المركز', 'التطبيق'];
+    const paymentMethods = ['نقدي', 'شيك', 'بطاقة بنكية'];
+    const paymentTypes = ['غرامات', 'اعتراضات'];
+
+    const violationTypes = [
+      '1-اجتياز سائق سيارة اخرى من الجهة اليمنى',
+      '39-مخالفة العلامات المرورية الشاخصة او الارضية',
+      '8-البائع اذا نظم اكثر من عقد لنفس المركبة',
+      '9-البائع والمشتري الذي لم يراجع دائرة المرور خلال ثلاثين يوم من تاريخ العقد',
+      '14-تجاوز الارتفاع المقرر لحمل المواد',
+      '26-عدم تغطية حمولة مركبات الحمل بصورة محكمة',
+      '34-قيادة مركبة خالية من لوحة التسجيل وتحجز العجلة',
+      '3-استخدام الزجاج المظلل في نوافذ المركبات',
+      '33-قيادة مركبة بصورة معاكسة',
+      '41-مخالفة قواعد السير والمرور على الطريق السريع',
+      '32-قيادة مركبة بسرعة تزيد على السرعة المقررة قانونا',
+      '31-قيادة مركبة باهمال او رعونة',
+      '23-عدم امتثال السائق لاشارات المرور الضوئية',
+      '36-قيادة مركبة لا تتوفر فيها الحد الادنى لشروط المتانة والامان',
+      '11-الوقوف في جهة اليمين عند التقاطعات',
+      '22-عدم التوقف عند الخروج من شارع فرعي الى رئيسي',
+      '7-الاستدارة في الاماكن الغير مسموح بالاستدارة فيها',
+      '35-قيادة مركبة ذات لوحة تسجيل غير واضحة او تالفة',
+      '4-استعمال السائق لجهاز الهاتف النقال'
+    ];
+
+    const reportLabels = {
+      transactionsFees: 'تقرير رسوم المعاملات العام',
+      violationsFees: 'تقرير رسوم المخالفات العام',
+      cashboxTransactions: 'تقرير الصندوق لرسوم المعاملات',
+      cashboxViolations: 'تقرير الصندوق لرسوم المخالفات'
+    };
+
+    function optionList(items) {
+      return '<option value="">الكل</option>' + items.map(item => `<option>${item}</option>`).join('');
+    }
+
+    function field(label, type, id, options = []) {
+      if (type === 'select') {
+        return `
+          <div class="field">
+            <label>${label}</label>
+            <select id="${id}">${optionList(options)}</select>
+          </div>
+        `;
+      }
+      return `
+        <div class="field">
+          <label>${label}</label>
+          <input id="${id}" type="${type}" />
+        </div>
+      `;
+    }
+
+    function renderDynamicFields() {
+      const type = document.getElementById('reportType').value;
+      const container = document.getElementById('dynamicFields');
+      let html = '';
+
+      if (!type) {
+        container.innerHTML = '<div class="field"><label>ملاحظة</label><input disabled value="اختر نوع التقرير لإظهار المعايير" /></div>';
+        return;
+      }
+
+      if (type === 'transactionsFees') {
+        html += field('من تاريخ', 'date', 'fromDate');
+        html += field('إلى تاريخ', 'date', 'toDate');
+        html += field('صنف الرسم', 'select', 'feeCategory', feeCategories);
+        html += field('اسم الرسم', 'select', 'feeName', feeNames);
+        html += field('المحافظة', 'select', 'governorate', governorates);
+        html += field('مركز التسجيل', 'select', 'center', centers);
+        html += field('قناة الدفع', 'select', 'paymentChannel', paymentChannels);
+        html += field('طريقة الدفع', 'select', 'paymentMethod', paymentMethods);
+      }
+
+      if (type === 'violationsFees') {
+        html += field('من تاريخ', 'date', 'fromDate');
+        html += field('إلى تاريخ', 'date', 'toDate');
+        html += field('نوع المخالفة', 'select', 'violationType', violationTypes);
+        html += field('قناة الدفع', 'select', 'paymentChannel', paymentChannels);
+        html += field('المحافظة', 'select', 'governorate', governorates);
+        html += field('مركز التسجيل', 'select', 'center', centers);
+      }
+
+      if (type === 'cashboxTransactions') {
+        html += field('من تاريخ', 'date', 'fromDate');
+        html += field('إلى تاريخ', 'date', 'toDate');
+        html += field('المحافظة', 'select', 'governorate', governorates);
+        html += field('مركز التسجيل', 'select', 'center', centers);
+        html += field('صنف الرسم', 'select', 'feeCategory', feeCategories);
+        html += field('اسم الرسم', 'select', 'feeName', feeNames);
+        html += field('طريقة الدفع', 'select', 'paymentMethod', paymentMethods);
+      }
+
+      if (type === 'cashboxViolations') {
+        html += field('من تاريخ', 'date', 'fromDate');
+        html += field('إلى تاريخ', 'date', 'toDate');
+        html += field('المحافظة', 'select', 'governorate', governorates);
+        html += field('مركز التسجيل', 'select', 'center', centers);
+        html += field('نوع الدفع', 'select', 'paymentType', paymentTypes);
+        html += field('طريقة الدفع', 'select', 'paymentMethod', paymentMethods);
+      }
+
+      container.innerHTML = html;
+    }
+
+    function openModal() {
+      document.getElementById('modalBackdrop').classList.add('show');
+      renderDynamicFields();
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('show');
+    }
+
+    function saveReportRequest() {
+      const reportType = document.getElementById('reportType').value;
+      const format = document.getElementById('format').value;
+      const title = document.getElementById('title').value.trim();
+
+      if (!reportType) {
+        alert('يرجى اختيار نوع التقرير');
+        return;
+      }
+
+      const reportName = reportLabels[reportType];
+      const finalTitle = title || reportName;
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>${finalTitle}</td>
+        <td>${format}</td>
+        <td>${reportName}</td>
+        <td><span class="badge done">جاهز</span></td>
+        <td>-</td>
+        <td><button class="btn-icon" title="تحميل" onclick="showReport('${reportType}', '${finalTitle.replace(/'/g, "\\'")}')">⬇</button></td>
+      `;
+      document.getElementById('requestsTable').prepend(row);
+      closeModal();
+      showReport(reportType, finalTitle);
+    }
+
+    function hidePreview() {
+      document.getElementById('reportPreview').classList.remove('show');
+    }
+
+    function showReport(type, title) {
+      const preview = document.getElementById('reportPreview');
+      document.getElementById('previewTitle').textContent = title;
+      document.getElementById('previewMeta').textContent = reportLabels[type] + ' - نتيجة التقرير';
+      document.getElementById('previewTable').innerHTML = buildReportTable(type);
+      preview.classList.add('show');
+      preview.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function buildReportTable(type) {
+      const data = getSampleData(type);
+      const columns = getColumns(type);
+      const total = data.reduce((sum, row) => sum + Number(row['القيمة'] || 0), 0);
+
+      let html = '<thead><tr>' + columns.map(c => `<th>${c}</th>`).join('') + '</tr></thead>';
+      html += '<tbody>';
+      data.forEach(row => {
+        html += '<tr>' + columns.map(c => `<td>${row[c] ?? '-'}</td>`).join('') + '</tr>';
+      });
+      html += '<tr class="total-row">';
+      columns.forEach((c, index) => {
+        if (c === 'القيمة') html += `<td>${total.toLocaleString('ar-IQ')} د.ع</td>`;
+        else if (index === 0) html += '<td>الإجمالي</td>';
+        else html += '<td></td>';
+      });
+      html += '</tr></tbody>';
+      return html;
+    }
+
+    function getColumns(type) {
+      if (type === 'transactionsFees') {
+        return ['رقم المعاملة', 'المحافظة', 'مركز التسجيل', 'صنف الرسم', 'اسم الرسم', 'القيمة', 'قناة الدفع', 'طريقة الدفع', 'التاريخ'];
+      }
+      if (type === 'violationsFees') {
+        return ['رقم قرار الحكم', 'نوع المخالفة', 'القيمة', 'قناة الدفع', 'المحافظة', 'مركز التسجيل', 'التاريخ'];
+      }
+      if (type === 'cashboxTransactions') {
+        return ['التاريخ', 'المحافظة', 'مركز التسجيل', 'استلمت من قبل', 'صنف الرسم', 'اسم الرسم', 'القيمة', 'طريقة الدفع', 'رقم وصل الدفع الإلكتروني'];
+      }
+      return ['التاريخ', 'المحافظة', 'مركز التسجيل', 'استلمت من قبل', 'نوع الدفع', 'نوع المخالفة', 'القيمة', 'طريقة الدفع', 'رقم قرار الحكم', 'رقم وصل الدفع الإلكتروني'];
+    }
+
+    function getSampleData(type) {
+      if (type === 'transactionsFees') {
+        return [
+          {'رقم المعاملة':'TRX-2026-00128','المحافظة':'بغداد','مركز التسجيل':'مركز تسجيل الشعب','صنف الرسم':'رسوم سيادية','اسم الرسم':'رسوم تسجيل مركبة لأول مرة','القيمة':25000,'قناة الدفع':'المركز','طريقة الدفع':'نقدي','التاريخ':'2026-04-20'},
+          {'رقم المعاملة':'TRX-2026-00135','المحافظة':'البصرة','مركز التسجيل':'مركز تسجيل البصرة','صنف الرسم':'رسوم أجور خدمات','اسم الرسم':'رسوم فحص فني','القيمة':15000,'قناة الدفع':'التطبيق','طريقة الدفع':'بطاقة بنكية','التاريخ':'2026-04-21'},
+          {'رقم المعاملة':'TRX-2026-00152','المحافظة':'نينوى','مركز التسجيل':'مركز تسجيل الموصل','صنف الرسم':'رسوم طرق و جسور','اسم الرسم':'رسوم طرق وجسور','القيمة':10000,'قناة الدفع':'المركز','طريقة الدفع':'شيك','التاريخ':'2026-04-22'}
+        ];
+      }
+
+      if (type === 'violationsFees') {
+        return [
+          {'رقم قرار الحكم':'JDG-88921','نوع المخالفة':'4-استعمال السائق لجهاز الهاتف النقال','القيمة':30000,'قناة الدفع':'المركز','المحافظة':'بغداد','مركز التسجيل':'مركز تسجيل الرستمية','التاريخ':'2026-04-20'},
+          {'رقم قرار الحكم':'JDG-88944','نوع المخالفة':'23-عدم امتثال السائق لاشارات المرور الضوئية','القيمة':50000,'قناة الدفع':'التطبيق','المحافظة':'--','مركز التسجيل':'--','التاريخ':'2026-04-21'},
+          {'رقم قرار الحكم':'JDG-88970','نوع المخالفة':'35-قيادة مركبة ذات لوحة تسجيل غير واضحة او تالفة','القيمة':40000,'قناة الدفع':'المركز','المحافظة':'البصرة','مركز التسجيل':'مركز تسجيل البصرة','التاريخ':'2026-04-22'}
+        ];
+      }
+
+      if (type === 'cashboxTransactions') {
+        return [
+          {'التاريخ':'2026-04-20','المحافظة':'بغداد','مركز التسجيل':'مركز تسجيل الشعب','استلمت من قبل':'أحمد علي','صنف الرسم':'رسوم سيادية','اسم الرسم':'رسوم تجديد إجازة التسجيل','القيمة':20000,'طريقة الدفع':'نقدي','رقم وصل الدفع الإلكتروني':'PAY-772910'},
+          {'التاريخ':'2026-04-20','المحافظة':'بغداد','مركز التسجيل':'مركز تسجيل الغزالية','استلمت من قبل':'سارة محمد','صنف الرسم':'رسوم أجور خدمات','اسم الرسم':'رسوم بدل فاقد / تالف','القيمة':12000,'طريقة الدفع':'بطاقة بنكية','رقم وصل الدفع الإلكتروني':'PAY-772944'},
+          {'التاريخ':'2026-04-21','المحافظة':'نينوى','مركز التسجيل':'مركز تسجيل الموصل','استلمت من قبل':'مصطفى حسن','صنف الرسم':'رسوم طرق و جسور','اسم الرسم':'رسوم طرق وجسور','القيمة':10000,'طريقة الدفع':'شيك','رقم وصل الدفع الإلكتروني':'PAY-773015'}
+        ];
+      }
+
+      return [
+        {'التاريخ':'2026-04-20','المحافظة':'بغداد','مركز التسجيل':'مركز تسجيل الحسينية','استلمت من قبل':'ليث خالد','نوع الدفع':'غرامات','نوع المخالفة':'4-استعمال السائق لجهاز الهاتف النقال','القيمة':30000,'طريقة الدفع':'نقدي','رقم قرار الحكم':'JDG-88102','رقم وصل الدفع الإلكتروني':'PAY-881771'},
+        {'التاريخ':'2026-04-21','المحافظة':'البصرة','مركز التسجيل':'مركز تسجيل البصرة','استلمت من قبل':'رنا قاسم','نوع الدفع':'اعتراضات','نوع المخالفة':'23-عدم امتثال السائق لاشارات المرور الضوئية','القيمة':15000,'طريقة الدفع':'بطاقة بنكية','رقم قرار الحكم':'JDG-88145','رقم وصل الدفع الإلكتروني':'PAY-881889'},
+        {'التاريخ':'2026-04-22','المحافظة':'السليمانية','مركز التسجيل':'مركز تسجيل السليمانية','استلمت من قبل':'عمر نزار','نوع الدفع':'غرامات','نوع المخالفة':'31-قيادة مركبة باهمال او رعونة','القيمة':45000,'طريقة الدفع':'شيك','رقم قرار الحكم':'JDG-88201','رقم وصل الدفع الإلكتروني':'PAY-882010'}
+      ];
+    }
+  </script>
+</body>
+</html>
