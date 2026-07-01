@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -317,6 +318,98 @@
       outline: none;
     }
 
+    .multi-select {
+      position: relative;
+      min-height: 39px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: #fff;
+      padding: 4px 36px 4px 8px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .multi-select:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(13,107,143,.12);
+    }
+
+    .multi-select::after {
+      content: "⌄";
+      position: absolute;
+      left: 12px;
+      top: 7px;
+      color: var(--muted);
+      font-size: 20px;
+      pointer-events: none;
+    }
+
+    .multi-placeholder {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 5px 0;
+    }
+
+    .multi-tag {
+      background: #eaf3f7;
+      color: var(--primary-dark);
+      border: 1px solid #d4e5ec;
+      border-radius: 14px;
+      padding: 4px 8px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .multi-tag button {
+      border: 0;
+      background: transparent;
+      color: var(--primary-dark);
+      cursor: pointer;
+      font-size: 13px;
+      padding: 0;
+      line-height: 1;
+    }
+
+    .multi-options {
+      display: none;
+      position: absolute;
+      z-index: 40;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      box-shadow: 0 8px 20px rgba(0,0,0,.12);
+      max-height: 220px;
+      overflow-y: auto;
+      margin-top: 4px;
+      width: 100%;
+    }
+
+    .multi-options.show {
+      display: block;
+    }
+
+    .multi-option {
+      padding: 9px 10px;
+      cursor: pointer;
+      font-size: 14px;
+      border-bottom: 1px solid #eef3f6;
+    }
+
+    .multi-option:hover,
+    .multi-option.selected {
+      background: #eaf3f7;
+      color: var(--primary-dark);
+    }
+
+    .field.multi-field {
+      position: relative;
+    }
+
     .field input:focus,
     .field select:focus,
     .search:focus {
@@ -520,17 +613,21 @@
               <option value="">اختر نوع التقرير</option>
               <option value="transactionsFees">تقرير رسوم المعاملات العام</option>
               <option value="violationsFees">تقرير رسوم المخالفات العام</option>
-              <option value="cashboxTransactions">تقرير الصندوق لرسوم المعاملات</option>
-              <option value="cashboxViolations">تقرير الصندوق لرسوم المخالفات</option>
+              <option value="cashboxTransactions">تقرير الصندوق</option>
+              <option value="gatewayCollectionSummary">إجمالي التحصيل حسب بوابة الدفع</option>
+              <option value="collectionDetails">تقرير تفاصيل عمليات التحصيل</option>
             </select>
           </div>
 
-          <div class="field">
+          <div class="field multi-field">
             <label>الصيغة</label>
-            <select id="format">
-              <option>Excel</option>
-              <option>PDF</option>
-            </select>
+            <div class="multi-select" id="format" data-options='["Excel","PDF"]' data-selected='["Excel"]'>
+              <span class="multi-tag">Excel <button type="button" data-remove="Excel">×</button></span>
+            </div>
+            <div class="multi-options" id="format_options">
+              <div class="multi-option selected" data-value="Excel">Excel</div>
+              <div class="multi-option" data-value="PDF">PDF</div>
+            </div>
           </div>
 
           <div class="field">
@@ -583,6 +680,9 @@
     const paymentChannels = ['المركز', 'التطبيق'];
     const paymentMethods = ['نقدي', 'شيك', 'بطاقة بنكية'];
     const paymentTypes = ['غرامات', 'اعتراضات'];
+    const paymentGatewayIds = ['1', '19', '22', '35', '41'];
+    const cashiers = ['أحمد علي', 'محمد حسن', 'سارة محمود', 'علي كريم', 'مصطفى حسن'];
+    const feeTypes = ['رسوم معاملات', 'رسوم مخالفات', 'رسوم اعتراضات'];
 
     const violationTypes = [
       '1-اجتياز سائق سيارة اخرى من الجهة اليمنى',
@@ -609,8 +709,9 @@
     const reportLabels = {
       transactionsFees: 'تقرير رسوم المعاملات العام',
       violationsFees: 'تقرير رسوم المخالفات العام',
-      cashboxTransactions: 'تقرير الصندوق لرسوم المعاملات',
-      cashboxViolations: 'تقرير الصندوق لرسوم المخالفات'
+      cashboxTransactions: 'تقرير الصندوق',
+      gatewayCollectionSummary: 'إجمالي التحصيل حسب بوابة الدفع',
+      collectionDetails: 'تقرير تفاصيل عمليات التحصيل'
     };
 
     function optionList(items) {
@@ -618,14 +719,20 @@
     }
 
     function field(label, type, id, options = []) {
-      if (type === 'select') {
+      if (type === 'select' || type === 'multiselect') {
         return `
-          <div class="field">
+          <div class="field multi-field">
             <label>${label}</label>
-            <select id="${id}">${optionList(options)}</select>
+            <div class="multi-select" id="${id}" data-options='${JSON.stringify(options)}' data-selected="[]">
+              <span class="multi-placeholder">الكل</span>
+            </div>
+            <div class="multi-options" id="${id}_options">
+              ${options.map(item => `<div class="multi-option" data-value="${item}">${item}</div>`).join('')}
+            </div>
           </div>
         `;
       }
+
       return `
         <div class="field">
           <label>${label}</label>
@@ -649,10 +756,8 @@
         html += field('إلى تاريخ', 'date', 'toDate');
         html += field('صنف الرسم', 'select', 'feeCategory', feeCategories);
         html += field('اسم الرسم', 'select', 'feeName', feeNames);
-        html += field('المحافظة', 'select', 'governorate', governorates);
         html += field('مركز التسجيل', 'select', 'center', centers);
         html += field('قناة الدفع', 'select', 'paymentChannel', paymentChannels);
-        html += field('طريقة الدفع', 'select', 'paymentMethod', paymentMethods);
       }
 
       if (type === 'violationsFees') {
@@ -660,34 +765,102 @@
         html += field('إلى تاريخ', 'date', 'toDate');
         html += field('نوع المخالفة', 'select', 'violationType', violationTypes);
         html += field('قناة الدفع', 'select', 'paymentChannel', paymentChannels);
-        html += field('المحافظة', 'select', 'governorate', governorates);
         html += field('مركز التسجيل', 'select', 'center', centers);
       }
 
       if (type === 'cashboxTransactions') {
         html += field('من تاريخ', 'date', 'fromDate');
         html += field('إلى تاريخ', 'date', 'toDate');
-        html += field('المحافظة', 'select', 'governorate', governorates);
-        html += field('مركز التسجيل', 'select', 'center', centers);
-        html += field('صنف الرسم', 'select', 'feeCategory', feeCategories);
-        html += field('اسم الرسم', 'select', 'feeName', feeNames);
-        html += field('طريقة الدفع', 'select', 'paymentMethod', paymentMethods);
+        html += field('مركز التسجيل', 'multiselect', 'center', centers);
+        html += field('أمين الصندوق', 'multiselect', 'cashier', cashiers);
+        html += field('نوع الرسم', 'multiselect', 'feeType', feeTypes);
       }
 
-      if (type === 'cashboxViolations') {
+      if (type === 'gatewayCollectionSummary') {
         html += field('من تاريخ', 'date', 'fromDate');
         html += field('إلى تاريخ', 'date', 'toDate');
-        html += field('المحافظة', 'select', 'governorate', governorates);
-        html += field('مركز التسجيل', 'select', 'center', centers);
-        html += field('نوع الدفع', 'select', 'paymentType', paymentTypes);
-        html += field('طريقة الدفع', 'select', 'paymentMethod', paymentMethods);
+      }
+
+      if (type === 'collectionDetails') {
+        html += field('من تاريخ', 'date', 'fromDate');
+        html += field('إلى تاريخ', 'date', 'toDate');
+        html += field('رقم بوابة الدفع', 'multiselect', 'paymentGatewayId', paymentGatewayIds);
       }
 
       container.innerHTML = html;
+      initializeMultiSelects();
+    }
+
+    function initializeMultiSelects() {
+      document.querySelectorAll('.multi-field').forEach(field => {
+        const trigger = field.querySelector('.multi-select');
+        const optionsBox = field.querySelector('.multi-options');
+        if (!trigger || !optionsBox) return;
+
+        trigger.onclick = (event) => {
+          event.stopPropagation();
+          document.querySelectorAll('.multi-options.show').forEach(openBox => {
+            if (openBox !== optionsBox) openBox.classList.remove('show');
+          });
+          optionsBox.classList.toggle('show');
+        };
+
+        optionsBox.querySelectorAll('.multi-option').forEach(option => {
+          option.onclick = (event) => {
+            event.stopPropagation();
+            const value = option.dataset.value;
+            let selected = JSON.parse(trigger.dataset.selected || '[]');
+
+            if (selected.includes(value)) {
+              selected = selected.filter(item => item !== value);
+              option.classList.remove('selected');
+            } else {
+              selected.push(value);
+              option.classList.add('selected');
+            }
+
+            trigger.dataset.selected = JSON.stringify(selected);
+            renderSelectedTags(trigger, optionsBox);
+          };
+        });
+      });
+
+      document.onclick = () => {
+        document.querySelectorAll('.multi-options.show').forEach(box => box.classList.remove('show'));
+      };
+    }
+
+    function renderSelectedTags(trigger, optionsBox) {
+      const selected = JSON.parse(trigger.dataset.selected || '[]');
+
+      if (!selected.length) {
+        trigger.innerHTML = '<span class="multi-placeholder">الكل</span>';
+        return;
+      }
+
+      trigger.innerHTML = selected.map(value => `
+        <span class="multi-tag">
+          ${value}
+          <button type="button" data-remove="${value}">×</button>
+        </span>
+      `).join('');
+
+      trigger.querySelectorAll('button[data-remove]').forEach(button => {
+        button.onclick = (event) => {
+          event.stopPropagation();
+          const value = button.dataset.remove;
+          let selectedValues = JSON.parse(trigger.dataset.selected || '[]').filter(item => item !== value);
+          trigger.dataset.selected = JSON.stringify(selectedValues);
+          const option = optionsBox.querySelector(`.multi-option[data-value="${CSS.escape(value)}"]`);
+          if (option) option.classList.remove('selected');
+          renderSelectedTags(trigger, optionsBox);
+        };
+      });
     }
 
     function openModal() {
       document.getElementById('modalBackdrop').classList.add('show');
+      initializeMultiSelects();
       renderDynamicFields();
     }
 
@@ -697,7 +870,8 @@
 
     function saveReportRequest() {
       const reportType = document.getElementById('reportType').value;
-      const format = document.getElementById('format').value;
+      const formatSelected = JSON.parse(document.getElementById('format').dataset.selected || '["Excel"]');
+      const format = formatSelected.length ? formatSelected.join(', ') : 'Excel';
       const title = document.getElementById('title').value.trim();
 
       if (!reportType) {
@@ -737,7 +911,11 @@
     function buildReportTable(type) {
       const data = getSampleData(type);
       const columns = getColumns(type);
-      const total = data.reduce((sum, row) => sum + Number(row['القيمة'] || 0), 0);
+      const totalField = columns.includes('القيمة') ? 'القيمة'
+        : columns.includes('إجمالي المبلغ المحصل') ? 'إجمالي المبلغ المحصل'
+        : columns.includes('المبلغ الإجمالي') ? 'المبلغ الإجمالي'
+        : null;
+      const total = totalField ? data.reduce((sum, row) => sum + Number(row[totalField] || 0), 0) : 0;
 
       let html = '<thead><tr>' + columns.map(c => `<th>${c}</th>`).join('') + '</tr></thead>';
       html += '<tbody>';
@@ -746,7 +924,7 @@
       });
       html += '<tr class="total-row">';
       columns.forEach((c, index) => {
-        if (c === 'القيمة') html += `<td>${total.toLocaleString('ar-IQ')} د.ع</td>`;
+        if (c === totalField) html += `<td>${total.toLocaleString('ar-IQ')} د.ع</td>`;
         else if (index === 0) html += '<td>الإجمالي</td>';
         else html += '<td></td>';
       });
@@ -756,47 +934,69 @@
 
     function getColumns(type) {
       if (type === 'transactionsFees') {
-        return ['رقم المعاملة', 'المحافظة', 'مركز التسجيل', 'صنف الرسم', 'اسم الرسم', 'القيمة', 'قناة الدفع', 'طريقة الدفع', 'التاريخ'];
+        return ['التاريخ', 'رقم المعاملة', 'مركز التسجيل', 'صنف الرسم', 'اسم الرسم', 'القيمة', 'قناة الدفع'];
       }
       if (type === 'violationsFees') {
-        return ['رقم قرار الحكم', 'نوع المخالفة', 'القيمة', 'قناة الدفع', 'المحافظة', 'مركز التسجيل', 'التاريخ'];
+        return ['التاريخ', 'رقم قرار الحكم', 'نوع المخالفة', 'القيمة', 'قناة الدفع', 'مركز التسجيل'];
       }
       if (type === 'cashboxTransactions') {
-        return ['التاريخ', 'المحافظة', 'مركز التسجيل', 'استلمت من قبل', 'صنف الرسم', 'اسم الرسم', 'القيمة', 'طريقة الدفع', 'رقم وصل الدفع الإلكتروني'];
+        return ['التاريخ', 'مركز التسجيل', 'أمين الصندوق', 'نوع الرسم', 'القيمة', 'رقم وصل الدفع', 'رقم مرجع الدفع', 'رقم وصل الدفع الإلكتروني'];
       }
-      return ['التاريخ', 'المحافظة', 'مركز التسجيل', 'استلمت من قبل', 'نوع الدفع', 'نوع المخالفة', 'القيمة', 'طريقة الدفع', 'رقم قرار الحكم', 'رقم وصل الدفع الإلكتروني'];
+      if (type === 'gatewayCollectionSummary') {
+        return ['رقم بوابة الدفع', 'إجمالي المبلغ المحصل'];
+      }
+      if (type === 'collectionDetails') {
+        return ['رقم الدفعة', 'رقم بوابة الدفع', 'نوع الرسم', 'المبلغ الأساسي', 'الخصم', 'الإضافة', 'المبلغ الإجمالي'];
+      }
+      return [];
     }
 
     function getSampleData(type) {
       if (type === 'transactionsFees') {
         return [
-          {'رقم المعاملة':'TRX-2026-00128','المحافظة':'بغداد','مركز التسجيل':'مركز تسجيل الشعب','صنف الرسم':'رسوم سيادية','اسم الرسم':'رسوم تسجيل مركبة لأول مرة','القيمة':25000,'قناة الدفع':'المركز','طريقة الدفع':'نقدي','التاريخ':'2026-04-20'},
-          {'رقم المعاملة':'TRX-2026-00135','المحافظة':'البصرة','مركز التسجيل':'مركز تسجيل البصرة','صنف الرسم':'رسوم أجور خدمات','اسم الرسم':'رسوم فحص فني','القيمة':15000,'قناة الدفع':'التطبيق','طريقة الدفع':'بطاقة بنكية','التاريخ':'2026-04-21'},
-          {'رقم المعاملة':'TRX-2026-00152','المحافظة':'نينوى','مركز التسجيل':'مركز تسجيل الموصل','صنف الرسم':'رسوم طرق و جسور','اسم الرسم':'رسوم طرق وجسور','القيمة':10000,'قناة الدفع':'المركز','طريقة الدفع':'شيك','التاريخ':'2026-04-22'}
+          {'التاريخ':'2026-04-20','رقم المعاملة':'000000000000001254','مركز التسجيل':'مركز تسجيل الشعب','صنف الرسم':'رسوم سيادية','اسم الرسم':'رسوم تسجيل مركبة لأول مرة','القيمة':25000,'قناة الدفع':'المركز'},
+          {'التاريخ':'2026-04-21','رقم المعاملة':'000000000000001255','مركز التسجيل':'مركز تسجيل البصرة','صنف الرسم':'رسوم أجور خدمات','اسم الرسم':'رسوم فحص فني','القيمة':15000,'قناة الدفع':'التطبيق'},
+          {'التاريخ':'2026-04-22','رقم المعاملة':'000000000000001256','مركز التسجيل':'مركز تسجيل الموصل','صنف الرسم':'رسوم طرق و جسور','اسم الرسم':'رسوم طرق وجسور','القيمة':10000,'قناة الدفع':'المركز'}
         ];
       }
 
       if (type === 'violationsFees') {
         return [
-          {'رقم قرار الحكم':'JDG-88921','نوع المخالفة':'4-استعمال السائق لجهاز الهاتف النقال','القيمة':30000,'قناة الدفع':'المركز','المحافظة':'بغداد','مركز التسجيل':'مركز تسجيل الرستمية','التاريخ':'2026-04-20'},
-          {'رقم قرار الحكم':'JDG-88944','نوع المخالفة':'23-عدم امتثال السائق لاشارات المرور الضوئية','القيمة':50000,'قناة الدفع':'التطبيق','المحافظة':'--','مركز التسجيل':'--','التاريخ':'2026-04-21'},
-          {'رقم قرار الحكم':'JDG-88970','نوع المخالفة':'35-قيادة مركبة ذات لوحة تسجيل غير واضحة او تالفة','القيمة':40000,'قناة الدفع':'المركز','المحافظة':'البصرة','مركز التسجيل':'مركز تسجيل البصرة','التاريخ':'2026-04-22'}
+          {'التاريخ':'2026-04-20','رقم قرار الحكم':'JDG-88921','نوع المخالفة':'4-استعمال السائق لجهاز الهاتف النقال','القيمة':30000,'قناة الدفع':'المركز','مركز التسجيل':'مركز تسجيل الرستمية'},
+          {'التاريخ':'2026-04-21','رقم قرار الحكم':'JDG-88944','نوع المخالفة':'23-عدم امتثال السائق لاشارات المرور الضوئية','القيمة':50000,'قناة الدفع':'التطبيق','مركز التسجيل':'مركز تسجيل الشعب'},
+          {'التاريخ':'2026-04-22','رقم قرار الحكم':'JDG-88970','نوع المخالفة':'35-قيادة مركبة ذات لوحة تسجيل غير واضحة او تالفة','القيمة':40000,'قناة الدفع':'المركز','مركز التسجيل':'مركز تسجيل البصرة'}
         ];
       }
 
       if (type === 'cashboxTransactions') {
         return [
-          {'التاريخ':'2026-04-20','المحافظة':'بغداد','مركز التسجيل':'مركز تسجيل الشعب','استلمت من قبل':'أحمد علي','صنف الرسم':'رسوم سيادية','اسم الرسم':'رسوم تجديد إجازة التسجيل','القيمة':20000,'طريقة الدفع':'نقدي','رقم وصل الدفع الإلكتروني':'PAY-772910'},
-          {'التاريخ':'2026-04-20','المحافظة':'بغداد','مركز التسجيل':'مركز تسجيل الغزالية','استلمت من قبل':'سارة محمد','صنف الرسم':'رسوم أجور خدمات','اسم الرسم':'رسوم بدل فاقد / تالف','القيمة':12000,'طريقة الدفع':'بطاقة بنكية','رقم وصل الدفع الإلكتروني':'PAY-772944'},
-          {'التاريخ':'2026-04-21','المحافظة':'نينوى','مركز التسجيل':'مركز تسجيل الموصل','استلمت من قبل':'مصطفى حسن','صنف الرسم':'رسوم طرق و جسور','اسم الرسم':'رسوم طرق وجسور','القيمة':10000,'طريقة الدفع':'شيك','رقم وصل الدفع الإلكتروني':'PAY-773015'}
+          {'التاريخ':'2026-04-20','مركز التسجيل':'مركز تسجيل الشعب','أمين الصندوق':'أحمد علي','نوع الرسم':'رسوم معاملات','القيمة':20000,'رقم وصل الدفع':'12541','رقم مرجع الدفع':'900154','رقم وصل الدفع الإلكتروني':'PAY-772910'},
+          {'التاريخ':'2026-04-20','مركز التسجيل':'مركز تسجيل الغزالية','أمين الصندوق':'سارة محمود','نوع الرسم':'رسوم مخالفات','القيمة':12000,'رقم وصل الدفع':'12542','رقم مرجع الدفع':'900155','رقم وصل الدفع الإلكتروني':'PAY-772944'},
+          {'التاريخ':'2026-04-21','مركز التسجيل':'مركز تسجيل الموصل','أمين الصندوق':'مصطفى حسن','نوع الرسم':'رسوم اعتراضات','القيمة':10000,'رقم وصل الدفع':'12543','رقم مرجع الدفع':'900156','رقم وصل الدفع الإلكتروني':'PAY-773015'}
         ];
       }
 
-      return [
-        {'التاريخ':'2026-04-20','المحافظة':'بغداد','مركز التسجيل':'مركز تسجيل الحسينية','استلمت من قبل':'ليث خالد','نوع الدفع':'غرامات','نوع المخالفة':'4-استعمال السائق لجهاز الهاتف النقال','القيمة':30000,'طريقة الدفع':'نقدي','رقم قرار الحكم':'JDG-88102','رقم وصل الدفع الإلكتروني':'PAY-881771'},
-        {'التاريخ':'2026-04-21','المحافظة':'البصرة','مركز التسجيل':'مركز تسجيل البصرة','استلمت من قبل':'رنا قاسم','نوع الدفع':'اعتراضات','نوع المخالفة':'23-عدم امتثال السائق لاشارات المرور الضوئية','القيمة':15000,'طريقة الدفع':'بطاقة بنكية','رقم قرار الحكم':'JDG-88145','رقم وصل الدفع الإلكتروني':'PAY-881889'},
-        {'التاريخ':'2026-04-22','المحافظة':'السليمانية','مركز التسجيل':'مركز تسجيل السليمانية','استلمت من قبل':'عمر نزار','نوع الدفع':'غرامات','نوع المخالفة':'31-قيادة مركبة باهمال او رعونة','القيمة':45000,'طريقة الدفع':'شيك','رقم قرار الحكم':'JDG-88201','رقم وصل الدفع الإلكتروني':'PAY-882010'}
-      ];
+      if (type === 'gatewayCollectionSummary') {
+        return [
+          {'رقم بوابة الدفع':'1','إجمالي المبلغ المحصل':1250000},
+          {'رقم بوابة الدفع':'19','إجمالي المبلغ المحصل':845000},
+          {'رقم بوابة الدفع':'22','إجمالي المبلغ المحصل':2430000},
+          {'رقم بوابة الدفع':'35','إجمالي المبلغ المحصل':960000},
+          {'رقم بوابة الدفع':'41','إجمالي المبلغ المحصل':315000}
+        ];
+      }
+
+      if (type === 'collectionDetails') {
+        return [
+          {'رقم الدفعة':'100254','رقم بوابة الدفع':'1','نوع الرسم':'رسوم معاملات','المبلغ الأساسي':25000,'الخصم':0,'الإضافة':0,'المبلغ الإجمالي':25000},
+          {'رقم الدفعة':'100255','رقم بوابة الدفع':'19','نوع الرسم':'رسوم غرامات','المبلغ الأساسي':50000,'الخصم':5000,'الإضافة':2000,'المبلغ الإجمالي':47000},
+          {'رقم الدفعة':'100256','رقم بوابة الدفع':'22','نوع الرسم':'رسوم اعتراضات','المبلغ الأساسي':15000,'الخصم':0,'الإضافة':0,'المبلغ الإجمالي':15000},
+          {'رقم الدفعة':'100257','رقم بوابة الدفع':'35','نوع الرسم':'رسوم غرامات','المبلغ الأساسي':30000,'الخصم':0,'الإضافة':3000,'المبلغ الإجمالي':33000},
+          {'رقم الدفعة':'100258','رقم بوابة الدفع':'41','نوع الرسم':'رسوم معاملات','المبلغ الأساسي':42000,'الخصم':0,'الإضافة':0,'المبلغ الإجمالي':42000}
+        ];
+      }
+
+      return [];
     }
   </script>
 </body>
